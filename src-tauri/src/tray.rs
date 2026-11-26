@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicU8, Ordering};
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -6,6 +7,8 @@ use tauri::{
 };
 
 const TRAY_ID: &str = "vespera-tray";
+// 0 = calm, 1 = unfocused dim, 2 = unfocused bright
+static LAST_TRAY_VISUAL: AtomicU8 = AtomicU8::new(0);
 
 /// Generates a crisp 32x32 RGBA tray icon with a colored status ring & core.
 fn build_status_icon(r: u8, g: u8, b: u8) -> Image<'static> {
@@ -92,6 +95,16 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
 }
 
 pub fn update_tray_icon(app: &AppHandle, is_unfocused: bool, pulse_bright: bool) {
+    let next_visual = if is_unfocused {
+        if pulse_bright { 2 } else { 1 }
+    } else {
+        0
+    };
+    let prev = LAST_TRAY_VISUAL.swap(next_visual, Ordering::Relaxed);
+    if prev == next_visual {
+        return;
+    }
+
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let (icon, tooltip) = if is_unfocused {
             let icon = if pulse_bright {

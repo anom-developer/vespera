@@ -125,7 +125,7 @@ export function SettingsTab() {
             onChange={(e) =>
               setSettings((prev) => ({ ...prev, hotkey: e.target.value }))
             }
-            placeholder="Alt+Space или Option+Space"
+            placeholder="Alt+Space (Option+Space на macOS)"
             className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-500/60 focus:outline-none"
           />
         </div>

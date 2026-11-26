@@ -53,28 +53,33 @@ export function RhythmTab() {
   const [secondsLeft, setSecondsLeft] = useState(0);
 
   useEffect(() => {
-    Promise.all([
-      api.getFocusStatus(),
-      api.getTodayActivity(),
-      api.getTodayHourlyActivity(),
-    ])
-      .then(([f, a, h]) => {
-        setFocus(f);
-        setApps(a);
-        setHourly(h);
-      })
-      .catch(() => {});
+    const fetchAll = () => {
+      Promise.all([
+        api.getFocusStatus(),
+        api.getTodayActivity(),
+        api.getTodayHourlyActivity(),
+      ])
+        .then(([f, a, h]) => {
+          setFocus(f);
+          setApps(a);
+          setHourly(h);
+        })
+        .catch(() => {});
+    };
 
+    fetchAll();
+    const poll = setInterval(fetchAll, 30000);
     const unlisten = listen<FocusStatus>("focus-status-changed", (e) => {
       setFocus(e.payload);
     });
     return () => {
+      clearInterval(poll);
       unlisten.then((fn) => fn());
     };
   }, []);
 
   useEffect(() => {
-    if (!activeBreak || secondsLeft <= 0) return;
+    if (!activeBreak) return;
     const timer = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -85,7 +90,7 @@ export function RhythmTab() {
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [activeBreak, secondsLeft]);
+  }, [activeBreak]);
 
   const startBreak = (scenario: BreakScenario) => {
     setActiveBreak(scenario);

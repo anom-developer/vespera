@@ -46,7 +46,10 @@ pub async fn transcribe_audio(
         .part("file", part)
         .text("model", settings.whisper_model.clone());
 
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
     let resp = client
         .post(&url)
         .bearer_auth(settings.api_key.trim())
@@ -122,7 +125,10 @@ pub async fn compile_snapshot(
         ]
     });
 
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
     let resp = client
         .post(&url)
         .bearer_auth(settings.api_key.trim())
@@ -146,22 +152,29 @@ pub async fn compile_snapshot(
         .as_str()
         .ok_or_else(|| "Missing message content in LLM response".to_string())?;
 
-    let cleaned = strip_markdown_fences(content);
+    let cleaned = extract_json_object(content);
     serde_json::from_str::<LlmCardResponse>(&cleaned)
         .map_err(|e| format!("Invalid JSON from LLM: {e}. Raw: {cleaned}"))
 }
 
-fn strip_markdown_fences(input: &str) -> String {
+fn extract_json_object(input: &str) -> String {
     let trimmed = input.trim();
-    if trimmed.starts_with("```") {
-        let without_start = trimmed
-            .trim_start_matches("```json")
-            .trim_start_matches("```")
-            .trim_start();
-        without_start.trim_end_matches("```").trim().to_string()
+    let without_fences = if trimmed.starts_with("```") {
+        let after_open = trimmed
+            .find('\n')
+            .map(|idx| &trimmed[idx + 1..])
+            .unwrap_or(trimmed);
+        after_open.trim_end_matches("```").trim()
     } else {
-        trimmed.to_string()
+        trimmed
+    };
+
+    if let (Some(start), Some(end)) = (without_fences.find('{'), without_fences.rfind('}')) {
+        if end >= start {
+            return without_fences[start..=end].to_string();
+        }
     }
+    without_fences.to_string()
 }
 
 pub fn local_fallback_card(raw_note: &str, windows: &[WindowContext]) -> LlmCardResponse {

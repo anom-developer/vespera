@@ -49,8 +49,13 @@ impl TrackerState {
 
     fn push_window(&self, ctx: WindowContext) {
         let mut guard = self.recent_windows.lock().unwrap();
-        // Skip Vespera's own windows so the HUD never captures itself
-        if ctx.app.to_lowercase().contains("vespera") {
+        // Skip Vespera's own windows and OS lock screens so the HUD never captures them
+        let lower = ctx.app.to_lowercase();
+        if lower.contains("vespera")
+            || lower.contains("lockapp")
+            || lower.contains("loginwindow")
+            || lower.contains("screensaver")
+        {
             return;
         }
         guard.retain(|w| !(w.app == ctx.app && w.title == ctx.title));
@@ -92,6 +97,7 @@ pub fn start_tracker(app: AppHandle) {
         let mut last_title = String::new();
         let mut session_start_ts = Utc::now().timestamp();
         let mut last_activity_ts = session_start_ts;
+        let mut last_loop_ts = session_start_ts;
         let mut pulse_tick = false;
 
         let mut interval = tokio::time::interval(Duration::from_secs(POLL_INTERVAL_SECS));
@@ -100,6 +106,12 @@ pub fn start_tracker(app: AppHandle) {
             pulse_tick = !pulse_tick;
 
             let now = Utc::now().timestamp();
+            // Reset continuous session if system slept or paused > 3 minutes
+            if now - last_loop_ts > PAUSE_RESET_SECS {
+                session_start_ts = now;
+            }
+            last_loop_ts = now;
+
             let db = app.state::<Database>();
             let tracker = app.state::<TrackerState>();
             let settings = db.get_settings().unwrap_or_default();
@@ -108,8 +120,14 @@ pub fn start_tracker(app: AppHandle) {
                 let app_name = active.app_name.trim().to_string();
                 let title = active.title.trim().to_string();
                 let process_path = Some(active.process_path.to_string_lossy().to_string());
+                let lower_app = app_name.to_lowercase();
 
-                if !app_name.is_empty() && !app_name.to_lowercase().contains("vespera") {
+                if !app_name.is_empty()
+                    && !lower_app.contains("vespera")
+                    && !lower_app.contains("lockapp")
+                    && !lower_app.contains("loginwindow")
+                    && !lower_app.contains("screensaver")
+                {
                     let url = infer_url_from_title(&app_name, &title);
                     tracker.push_window(WindowContext {
                         app: app_name.clone(),

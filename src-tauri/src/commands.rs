@@ -181,8 +181,16 @@ pub fn register_global_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), Strin
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
 
+    // Normalize user-friendly macOS modifier names to global-hotkey syntax
+    let normalized = hotkey
+        .trim()
+        .replace("Option+", "Alt+")
+        .replace("option+", "Alt+")
+        .replace("Cmd+", "Super+")
+        .replace("Command+", "Super+");
+
     let app_handle = app.clone();
-    gs.on_shortcut(hotkey, move |_app, _shortcut, event| {
+    gs.on_shortcut(normalized.as_str(), move |_app, _shortcut, event| {
         if event.state() == ShortcutState::Pressed {
             if let Some(hud) = app_handle.get_webview_window("hud") {
                 if hud.is_visible().unwrap_or(false) {

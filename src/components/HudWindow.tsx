@@ -28,6 +28,9 @@ export function HudWindow() {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const pressStartRef = useRef<number>(0);
   const startedOnPressRef = useRef<boolean>(false);
+  const stopResolveRef = useRef<
+    ((val: { base64: string | null; mime: string | null }) => void) | null
+  >(null);
 
   const refreshContext = useCallback(async () => {
     try {
@@ -42,25 +45,10 @@ export function HudWindow() {
     }
   }, []);
 
-  useEffect(() => {
-    refreshContext();
-    inputRef.current?.focus();
-
-    const unlistenOpened = listen("hud-opened", () => {
-      setNote("");
-      setAudioBase64(null);
-      setAudioMime(null);
-      setSaving(false);
-      refreshContext();
-      setTimeout(() => inputRef.current?.focus(), 30);
-    });
-
-    return () => {
-      unlistenOpened.then((fn) => fn());
-    };
-  }, [refreshContext]);
-
-  const stopRecording = useCallback(() => {
+  const stopRecording = useCallback((): Promise<{
+    base64: string | null;
+    mime: string | null;
+  }> => {
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
@@ -69,12 +57,17 @@ export function HudWindow() {
       audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
     }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-    }
     setRecording(false);
     setWaveBars(Array(16).fill(12));
-  }, []);
+
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      return new Promise((resolve) => {
+        stopResolveRef.current = resolve;
+        mediaRecorderRef.current?.stop();
+      });
+    }
+    return Promise.resolve({ base64: audioBase64, mime: audioMime });
+  }, [audioBase64, audioMime]);
 
   const startRecording = async () => {
     try {
@@ -117,6 +110,10 @@ export function HudWindow() {
           const base64 = result.split(",")[1] ?? null;
           setAudioBase64(base64);
           setAudioMime(mimeType);
+          if (stopResolveRef.current) {
+            stopResolveRef.current({ base64, mime: mimeType });
+            stopResolveRef.current = null;
+          }
         };
         reader.readAsDataURL(blob);
       };
@@ -129,33 +126,70 @@ export function HudWindow() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     if (saving) return;
-    if (!note.trim() && !audioBase64 && windows.length === 0) {
+    if (!note.trim() && !recording && !audioBase64 && windows.length === 0) {
       await api.hideHud();
       return;
     }
     setSaving(true);
+    let finalBase64 = audioBase64;
+    let finalMime = audioMime;
     if (recording) {
-      stopRecording();
+      const res = await stopRecording();
+      finalBase64 = res.base64;
+      finalMime = res.mime;
     }
     await api.saveSnapshot({
       raw_note: note,
-      audio_base64: audioBase64,
-      audio_mime: audioMime,
+      audio_base64: finalBase64,
+      audio_mime: finalMime,
       windows,
     });
     setNote("");
     setAudioBase64(null);
+    setAudioMime(null);
     setSaving(false);
-  };
+  }, [saving, note, recording, audioBase64, audioMime, windows, stopRecording]);
+
+  useEffect(() => {
+    refreshContext();
+    inputRef.current?.focus();
+
+    const unlistenOpened = listen("hud-opened", () => {
+      stopRecording();
+      setNote("");
+      setAudioBase64(null);
+      setAudioMime(null);
+      setSaving(false);
+      refreshContext();
+      setTimeout(() => inputRef.current?.focus(), 30);
+    });
+
+    const unlistenUpdated = listen("snapshots-updated", () => {
+      refreshContext();
+    });
+
+    return () => {
+      unlistenOpened.then((fn) => fn());
+      unlistenUpdated.then((fn) => fn());
+    };
+  }, [refreshContext, stopRecording]);
+
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        stopRecording();
+        api.hideHud();
+      }
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, [stopRecording]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      if (recording) stopRecording();
-      api.hideHud();
-    } else if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSave();
     }

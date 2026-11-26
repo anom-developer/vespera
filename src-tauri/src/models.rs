@@ -59,18 +59,13 @@ pub struct AppSettings {
 
 impl Default for AppSettings {
     fn default() -> Self {
-        #[cfg(target_os = "macos")]
-        let default_hotkey = "Option+Space".to_string();
-        #[cfg(not(target_os = "macos"))]
-        let default_hotkey = "Alt+Space".to_string();
-
         Self {
             provider: "groq".to_string(),
             api_key: String::new(),
             base_url: "https://api.groq.com/openai/v1".to_string(),
             llm_model: "llama-3.3-70b-versatile".to_string(),
             whisper_model: "whisper-large-v3-turbo".to_string(),
-            hotkey: default_hotkey,
+            hotkey: "Alt+Space".to_string(),
             switch_threshold: 35,
             continuous_minutes_threshold: 90,
             autostart: false,
