@@ -98,5 +98,5 @@ npm run tauri build
 ---
 
 <div align="center">
-  <sub>Сделано для глубокого фокуса без потери контекста • <a href="SPEC.md">Техническое задание (SPEC.md)</a></sub>
+  <sub>Сделано для глубокого фокуса без потери контекста • <a href="LICENSE">MIT License</a> • <a href="CONTRIBUTING.md">Contributing</a></sub>
 </div>
