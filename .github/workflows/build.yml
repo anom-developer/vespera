@@ -1,14 +1,19 @@
-name: Build Vespera
+name: Build & Release Vespera
 
 on:
   push:
     branches: [main, master]
+    tags:
+      - "v*"
   pull_request:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  release:
     strategy:
       fail-fast: false
       matrix:
@@ -39,9 +44,14 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build Tauri app
+      - name: Build and publish Tauri release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tagName: v__VERSION__
+          releaseName: "Vespera v__VERSION__"
+          releaseBody: "Готовые установщики **Vespera** для Windows (`.exe` / `.msi`) и macOS (`.dmg`)."
+          releaseDraft: false
+          prerelease: false
           args: --verbose

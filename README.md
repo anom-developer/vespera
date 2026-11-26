@@ -5,6 +5,7 @@
 <br />
 
 [![Build Tauri App](https://img.shields.io/github/actions/workflow/status/anom-developer/vespera/build.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%20Build)](https://github.com/anom-developer/vespera/actions)
+[![Download Release](https://img.shields.io/github/v/release/anom-developer/vespera?style=for-the-badge&logo=github&logoColor=white&color=10B981&label=Download)](https://github.com/anom-developer/vespera/releases/latest)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS-Tauri%20v2-10B981?style=for-the-badge&logo=tauri&logoColor=white)](#-установка-и-сборка)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local%20SQLite-18181B?style=for-the-badge&logo=sqlite&logoColor=10B981)](#-приватность-и-архитектура)
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B?style=for-the-badge)](LICENSE)
@@ -95,7 +96,8 @@
 ## 📦 Установка и сборка
 
 ### Готовые сборки
-Установщики `.exe` (Windows) и `.dmg` (macOS) собираются автоматически в [GitHub Actions](https://github.com/anom-developer/vespera/actions).
+Скачайте готовый установщик для **Windows (`.exe` / `.msi`)** или **macOS (`.dmg`)** со страницы [GitHub Releases](https://github.com/anom-developer/vespera/releases/latest).
+Сборка обновляется автоматически в [GitHub Actions](https://github.com/anom-developer/vespera/actions).
 
 ### Локальная разработка
 
