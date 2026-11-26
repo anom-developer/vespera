@@ -2,7 +2,7 @@
 name = "vespera"
 version = "0.1.0"
 description = "Vespera — Save/Load button for your brain"
-authors = ["Vespera"]
+authors = ["anom-developer <ivan.bezobraz@gmail.com>"]
 edition = "2021"
 
 [lib]
