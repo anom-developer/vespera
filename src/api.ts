@@ -25,7 +25,28 @@ export const api = {
     invoke<Snapshot[]>("list_snapshots", { query: query || null }),
   getLatestUnrestored: () => invoke<Snapshot | null>("get_latest_unrestored"),
   deleteSnapshot: (id: string) => invoke<void>("delete_snapshot", { id }),
+  updateSnapshot: (payload: {
+    id: string;
+    ai_title: string;
+    ai_next_step: string;
+    ai_tags: string[];
+    windows: WindowContext[];
+  }) =>
+    invoke<void>("update_snapshot", {
+      id: payload.id,
+      aiTitle: payload.ai_title,
+      aiNextStep: payload.ai_next_step,
+      aiTags: payload.ai_tags,
+      windows: payload.windows,
+    }),
+  toggleSnapshotRestored: (id: string, isRestored: boolean) =>
+    invoke<void>("toggle_snapshot_restored", { id, isRestored }),
   restoreSnapshot: (id: string) => invoke<void>("restore_snapshot", { id }),
+  testAiConnection: (settings: AppSettings) =>
+    invoke<string>("test_ai_connection", { settings }),
+  resetFocusSession: () => invoke<void>("reset_focus_session"),
+  setFocusPause: (minutes: number) =>
+    invoke<void>("set_focus_pause", { minutes }),
   saveSnapshot: (payload: {
     raw_note: string;
     audio_base64: string | null;

@@ -51,11 +51,12 @@ fn build_status_icon(r: u8, g: u8, b: u8) -> Image<'static> {
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let quick_item = MenuItem::with_id(app, "quick_snapshot", "Быстрый срез", true, None::<&str>)?;
     let history_item = MenuItem::with_id(app, "open_history", "История и ритм", true, None::<&str>)?;
+    let reset_item = MenuItem::with_id(app, "reset_session", "Сбросить таймер сессии", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "open_settings", "Настройки", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit_item = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
 
-    let menu = Menu::with_items(app, &[&quick_item, &history_item, &settings_item, &sep, &quit_item])?;
+    let menu = Menu::with_items(app, &[&quick_item, &history_item, &reset_item, &settings_item, &sep, &quit_item])?;
 
     let calm_icon = build_status_icon(16, 185, 129); // Emerald #10B981
 
@@ -70,6 +71,11 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             }
             "open_history" => {
                 show_main_window(app, "feed");
+            }
+            "reset_session" => {
+                let tracker = app.state::<crate::tracker::TrackerState>();
+                tracker.request_reset();
+                update_tray_icon(app, false, false);
             }
             "open_settings" => {
                 show_main_window(app, "settings");

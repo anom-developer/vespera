@@ -4,6 +4,7 @@ use crate::tray::update_tray_icon;
 use active_win_pos_rs::get_active_window;
 use chrono::Utc;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -20,6 +21,8 @@ pub struct TrackerState {
     switch_timestamps: Mutex<VecDeque<i64>>,
     focus_status: Mutex<FocusStatus>,
     last_notification_at: Mutex<Option<i64>>,
+    paused_until: Mutex<Option<i64>>,
+    reset_requested: AtomicBool,
 }
 
 impl TrackerState {
@@ -33,9 +36,44 @@ impl TrackerState {
                 continuous_active_min: 0,
                 threshold_switches: 35,
                 threshold_minutes: 90,
+                is_paused: false,
             }),
             last_notification_at: Mutex::new(None),
+            paused_until: Mutex::new(None),
+            reset_requested: AtomicBool::new(false),
         }
+    }
+
+    pub fn request_reset(&self) {
+        if let Ok(mut switches) = self.switch_timestamps.lock() {
+            switches.clear();
+        }
+        if let Ok(mut notif) = self.last_notification_at.lock() {
+            *notif = None;
+        }
+        self.reset_requested.store(true, Ordering::Relaxed);
+    }
+
+    pub fn set_pause_minutes(&self, minutes: u64) {
+        if let Ok(mut paused) = self.paused_until.lock() {
+            if minutes == 0 {
+                *paused = None;
+            } else {
+                *paused = Some(Utc::now().timestamp() + (minutes as i64) * 60);
+            }
+        }
+    }
+
+    pub fn is_paused_now(&self, now: i64) -> bool {
+        if let Ok(mut paused) = self.paused_until.lock() {
+            if let Some(until) = *paused {
+                if now < until {
+                    return true;
+                }
+                *paused = None;
+            }
+        }
+        false
     }
 
     pub fn get_recent_windows(&self, limit: usize) -> Vec<WindowContext> {
@@ -75,15 +113,19 @@ fn infer_url_from_title(app: &str, title: &str) -> Option<String> {
         return None;
     }
 
-    // Look for explicit http(s):// or domain-like token in the window title
+    // Look for explicit http(s)://, localhost:port, or domain-like token in the window title
     for token in title.split_whitespace() {
         let clean = token.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != ':' && c != '/' && c != '-' && c != '_');
         if clean.starts_with("http://") || clean.starts_with("https://") {
             return Some(clean.to_string());
         }
+        if clean.starts_with("localhost:") || clean.starts_with("127.0.0.1:") {
+            return Some(format!("http://{clean}"));
+        }
         if clean.contains('.') && !clean.ends_with('.') && clean.len() > 4 {
-            let tld_like = clean.split('.').last().unwrap_or("");
-            if ["com", "org", "io", "dev", "ai", "ru", "net", "app", "co"].contains(&tld_like) {
+            let host = clean.split('/').next().unwrap_or(clean);
+            let tld_like = host.split('.').last().unwrap_or("");
+            if ["com", "org", "io", "dev", "ai", "ru", "net", "app", "co", "me"].contains(&tld_like) {
                 return Some(format!("https://{clean}"));
             }
         }
@@ -106,14 +148,13 @@ pub fn start_tracker(app: AppHandle) {
             pulse_tick = !pulse_tick;
 
             let now = Utc::now().timestamp();
-            // Reset continuous session if system slept or paused > 3 minutes
-            if now - last_loop_ts > PAUSE_RESET_SECS {
+            let db = app.state::<Database>();
+            let tracker = app.state::<TrackerState>();
+            // Reset continuous session if user requested reset or system slept > 3 minutes
+            if tracker.reset_requested.swap(false, Ordering::Relaxed) || now - last_loop_ts > PAUSE_RESET_SECS {
                 session_start_ts = now;
             }
             last_loop_ts = now;
-
-            let db = app.state::<Database>();
-            let tracker = app.state::<TrackerState>();
             let settings = db.get_settings().unwrap_or_default();
 
             if let Ok(active) = get_active_window() {
@@ -168,11 +209,19 @@ pub fn start_tracker(app: AppHandle) {
                 switches.len()
             };
 
+            let is_paused = tracker.is_paused_now(now);
             let continuous_active_min = ((now - session_start_ts).max(0) as u64) / 60;
-            let is_unfocused = switches_last_15m > settings.switch_threshold
-                || continuous_active_min >= settings.continuous_minutes_threshold;
+            let is_unfocused = !is_paused
+                && (switches_last_15m > settings.switch_threshold
+                    || continuous_active_min >= settings.continuous_minutes_threshold);
 
-            let new_state = if is_unfocused { "unfocused" } else { "calm" };
+            let new_state = if is_paused {
+                "paused"
+            } else if is_unfocused {
+                "unfocused"
+            } else {
+                "calm"
+            };
 
             let status = FocusStatus {
                 state: new_state.to_string(),
@@ -180,6 +229,7 @@ pub fn start_tracker(app: AppHandle) {
                 continuous_active_min,
                 threshold_switches: settings.switch_threshold,
                 threshold_minutes: settings.continuous_minutes_threshold,
+                is_paused,
             };
 
             {

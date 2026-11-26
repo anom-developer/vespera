@@ -187,12 +187,37 @@ impl Database {
     }
 
     pub fn mark_restored(&self, id: &str) -> Result<(), String> {
+        self.toggle_snapshot_restored(id, true)
+    }
+
+    pub fn toggle_snapshot_restored(&self, id: &str, is_restored: bool) -> Result<(), String> {
         let conn = self.conn.lock().map_err(|e| e.to_string())?;
         conn.execute(
-            "UPDATE snapshots SET is_restored = 1 WHERE id = ?1",
-            params![id],
+            "UPDATE snapshots SET is_restored = ?1 WHERE id = ?2",
+            params![if is_restored { 1 } else { 0 }, id],
         )
         .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub fn update_snapshot(
+        &self,
+        id: &str,
+        ai_title: &str,
+        ai_next_step: &str,
+        ai_tags: &[String],
+        windows: &[WindowContext],
+    ) -> Result<(), String> {
+        let conn = self.conn.lock().map_err(|e| e.to_string())?;
+        let tags_json = serde_json::to_string(ai_tags).map_err(|e| e.to_string())?;
+        let windows_json = serde_json::to_string(windows).map_err(|e| e.to_string())?;
+        conn.execute(
+            "UPDATE snapshots
+             SET ai_title = ?1, ai_next_step = ?2, ai_tags = ?3, windows_json = ?4
+             WHERE id = ?5",
+            params![ai_title, ai_next_step, tags_json, windows_json, id],
+        )
+        .map_err(|e| format!("Failed to update snapshot: {e}"))?;
         Ok(())
     }
 

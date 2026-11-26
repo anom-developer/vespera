@@ -210,3 +210,36 @@ pub fn local_fallback_card(raw_note: &str, windows: &[WindowContext]) -> LlmCard
         tags,
     }
 }
+
+pub async fn test_connection(settings: &AppSettings) -> Result<String, String> {
+    if settings.api_key.trim().is_empty() {
+        return Err("Введите API-ключ перед проверкой.".to_string());
+    }
+
+    let base = settings.base_url.trim_end_matches('/');
+    let url = format!("{base}/models");
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
+
+    let resp = client
+        .get(&url)
+        .bearer_auth(settings.api_key.trim())
+        .send()
+        .await
+        .map_err(|e| format!("Ошибка подключения: {e}"))?;
+
+    if resp.status().is_success() {
+        Ok(format!(
+            "Подключение успешно ({}) — модель {} готова",
+            settings.provider.to_uppercase(),
+            settings.llm_model
+        ))
+    } else {
+        let status = resp.status();
+        let body = resp.text().await.unwrap_or_default();
+        Err(format!("API вернул {status}: {body}"))
+    }
+}

@@ -1,4 +1,4 @@
-use crate::ai::{compile_snapshot, local_fallback_card, transcribe_audio};
+use crate::ai::{compile_snapshot, local_fallback_card, test_connection, transcribe_audio};
 use crate::db::Database;
 use crate::models::{
     ActivityLogSummary, AppSettings, FocusStatus, HourlyActivity, Snapshot, WindowContext,
@@ -38,6 +38,67 @@ pub fn delete_snapshot(app: AppHandle, db: State<'_, Database>, id: String) -> R
     db.delete_snapshot(&id)?;
     let _ = app.emit("snapshots-updated", ());
     Ok(())
+}
+
+#[tauri::command]
+pub fn update_snapshot(
+    app: AppHandle,
+    db: State<'_, Database>,
+    id: String,
+    ai_title: String,
+    ai_next_step: String,
+    ai_tags: Vec<String>,
+    windows: Vec<WindowContext>,
+) -> Result<(), String> {
+    db.update_snapshot(&id, ai_title.trim(), ai_next_step.trim(), &ai_tags, &windows)?;
+    let _ = app.emit("snapshots-updated", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn toggle_snapshot_restored(
+    app: AppHandle,
+    db: State<'_, Database>,
+    id: String,
+    is_restored: bool,
+) -> Result<(), String> {
+    db.toggle_snapshot_restored(&id, is_restored)?;
+    let _ = app.emit("snapshots-updated", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn test_ai_connection(settings: AppSettings) -> Result<String, String> {
+    test_connection(&settings).await
+}
+
+#[tauri::command]
+pub fn reset_focus_session(app: AppHandle, tracker: State<'_, TrackerState>) {
+    tracker.request_reset();
+    crate::tray::update_tray_icon(&app, false, false);
+    let mut status = tracker.get_focus_status();
+    status.switches_last_15m = 0;
+    status.continuous_active_min = 0;
+    if !status.is_paused {
+        status.state = "calm".to_string();
+    }
+    let _ = app.emit("focus-status-changed", &status);
+}
+
+#[tauri::command]
+pub fn set_focus_pause(app: AppHandle, tracker: State<'_, TrackerState>, minutes: u64) {
+    tracker.set_pause_minutes(minutes);
+    if minutes > 0 {
+        crate::tray::update_tray_icon(&app, false, false);
+    }
+    let mut status = tracker.get_focus_status();
+    status.is_paused = minutes > 0;
+    if minutes > 0 {
+        status.state = "paused".to_string();
+    } else {
+        status.state = "calm".to_string();
+    }
+    let _ = app.emit("focus-status-changed", &status);
 }
 
 #[tauri::command]

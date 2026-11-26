@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Eye, EyeOff, Save } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2, PlugZap, Save } from "lucide-react";
 import { api } from "../api";
 import type { AppSettings } from "../types";
 
@@ -31,6 +31,8 @@ export function SettingsTab() {
   const [showKey, setShowKey] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
   useEffect(() => {
     api
@@ -48,6 +50,19 @@ export function SettingsTab() {
       }));
     } else {
       setSettings((prev) => ({ ...prev, provider }));
+    }
+  };
+
+  const handleTestConnection = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const msg = await api.testAiConnection(settings);
+      setTestResult({ ok: true, msg });
+    } catch (err) {
+      setTestResult({ ok: false, msg: String(err) });
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -207,6 +222,18 @@ export function SettingsTab() {
         <span>Запускать Vespera автоматически при входе в систему</span>
       </label>
 
+      {testResult && (
+        <div
+          className={`rounded-xl border px-3 py-2 text-xs ${
+            testResult.ok
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+          }`}
+        >
+          {testResult.msg}
+        </div>
+      )}
+
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           {error}
@@ -214,6 +241,20 @@ export function SettingsTab() {
       )}
 
       <div className="flex items-center justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onClick={handleTestConnection}
+          disabled={testing}
+          className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800 disabled:opacity-50"
+        >
+          {testing ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <PlugZap className="h-4 w-4 text-emerald-400" />
+          )}
+          <span>Проверить API</span>
+        </button>
+
         <button
           type="submit"
           className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"

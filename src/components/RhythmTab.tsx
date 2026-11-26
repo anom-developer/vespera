@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Activity, Coffee, Eye, Play, RotateCcw, Sparkles, Wind } from "lucide-react";
+import {
+  Activity,
+  Coffee,
+  Eye,
+  PauseCircle,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Wind,
+} from "lucide-react";
 import { api } from "../api";
 import type { ActivityLogSummary, FocusStatus, HourlyActivity } from "../types";
 
@@ -105,13 +115,16 @@ export function RhythmTab() {
 
   const maxHourly = Math.max(1, ...hourly.map((h) => h.total_duration_sec));
   const isUnfocused = focus.state === "unfocused";
+  const isPaused = focus.state === "paused" || focus.is_paused;
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto pr-1">
       {/* Focus Status Banner */}
       <div
-        className={`flex items-center justify-between rounded-2xl border p-4 ${
-          isUnfocused
+        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 ${
+          isPaused
+            ? "border-sky-500/40 bg-sky-500/10"
+            : isUnfocused
             ? "border-amber-500/40 bg-amber-500/10"
             : "border-emerald-500/30 bg-emerald-500/10"
         }`}
@@ -119,14 +132,20 @@ export function RhythmTab() {
         <div className="flex items-center gap-3">
           <div
             className={`h-3 w-3 rounded-full ${
-              isUnfocused
+              isPaused
+                ? "bg-sky-400"
+                : isUnfocused
                 ? "bg-amber-400 animate-pulse"
                 : "bg-emerald-400"
             }`}
           />
           <div>
             <div className="text-sm font-semibold text-zinc-100">
-              {isUnfocused ? "Зафиксирован расфокус" : "Нормальный ритм работы"}
+              {isPaused
+                ? "Focus Shield — уведомления на паузе"
+                : isUnfocused
+                ? "Зафиксирован расфокус"
+                : "Нормальный ритм работы"}
             </div>
             <div className="text-xs text-zinc-400">
               Переключений за 15 мин: <strong>{focus.switches_last_15m}</strong> /{" "}
@@ -136,11 +155,35 @@ export function RhythmTab() {
             </div>
           </div>
         </div>
-        <Activity
-          className={`h-5 w-5 ${
-            isUnfocused ? "text-amber-400" : "text-emerald-400"
-          }`}
-        />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => api.setFocusPause(isPaused ? 0 : 30)}
+            title={isPaused ? "Возобновить уведомления" : "Пауза уведомлений на 30 минут"}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900/80 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800"
+          >
+            <PauseCircle className="h-3.5 w-3.5 text-sky-400" />
+            <span>{isPaused ? "Возобновить" : "Пауза 30м"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => api.resetFocusSession()}
+            title="Сбросить таймер непрерывной работы после отдыха"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900/80 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-emerald-400" />
+            <span>Я отдохнул</span>
+          </button>
+          <Activity
+            className={`ml-1 h-5 w-5 ${
+              isPaused
+                ? "text-sky-400"
+                : isUnfocused
+                ? "text-amber-400"
+                : "text-emerald-400"
+            }`}
+          />
+        </div>
       </div>
 
       {/* Micro-break scenarios */}

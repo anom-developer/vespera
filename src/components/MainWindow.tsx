@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Activity, AlertTriangle, Layers, Settings, Sparkles, X } from "lucide-react";
+import { Activity, AlertTriangle, KeyRound, Layers, Settings, Sparkles, X } from "lucide-react";
+import { api } from "../api";
 import type { MainTab } from "../types";
 import { SnapshotsTab } from "./SnapshotsTab";
 import { RhythmTab } from "./RhythmTab";
@@ -9,8 +10,14 @@ import { SettingsTab } from "./SettingsTab";
 export function MainWindow() {
   const [tab, setTab] = useState<MainTab>("feed");
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [missingApiKey, setMissingApiKey] = useState(false);
 
   useEffect(() => {
+    api
+      .getSettings()
+      .then((s) => setMissingApiKey(!s.api_key.trim()))
+      .catch(() => {});
+
     const unlistenTab = listen<MainTab>("navigate-tab", (e) => {
       if (e.payload) setTab(e.payload);
     });
@@ -62,6 +69,34 @@ export function MainWindow() {
           })}
         </nav>
       </header>
+
+      {/* Onboarding API Key Hint */}
+      {missingApiKey && tab !== "settings" && (
+        <div className="mx-5 mt-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>
+              Сейчас работает локальный режим без ИИ. Добавьте бесплатный Groq или OpenAI ключ для AI-карточек и голосовой транскрибации.
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTab("settings")}
+              className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-emerald-400"
+            >
+              Настроить
+            </button>
+            <button
+              type="button"
+              onClick={() => setMissingApiKey(false)}
+              className="rounded p-0.5 text-emerald-400 hover:bg-emerald-500/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Error Banner */}
       {errorBanner && (

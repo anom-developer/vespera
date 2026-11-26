@@ -28,11 +28,12 @@ export interface HourlyActivity {
 }
 
 export interface FocusStatus {
-  state: "calm" | "unfocused";
+  state: "calm" | "unfocused" | "paused";
   switches_last_15m: number;
   continuous_active_min: number;
   threshold_switches: number;
   threshold_minutes: number;
+  is_paused?: boolean;
 }
 
 export interface AppSettings {

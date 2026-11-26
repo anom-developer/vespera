@@ -37,11 +37,13 @@ pub struct HourlyActivity {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FocusStatus {
-    pub state: String, // "calm" | "unfocused"
+    pub state: String, // "calm" | "unfocused" | "paused"
     pub switches_last_15m: usize,
     pub continuous_active_min: u64,
     pub threshold_switches: usize,
     pub threshold_minutes: u64,
+    #[serde(default)]
+    pub is_paused: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

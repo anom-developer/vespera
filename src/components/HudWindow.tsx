@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   CornerDownLeft,
+  Link2,
   Mic,
+  Plus,
   RotateCcw,
   Sparkles,
   Square,
@@ -20,6 +22,8 @@ export function HudWindow() {
   const [audioMime, setAudioMime] = useState<string | null>(null);
   const [waveBars, setWaveBars] = useState<number[]>(Array(16).fill(12));
   const [saving, setSaving] = useState(false);
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const [customUrl, setCustomUrl] = useState("");
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -199,6 +203,27 @@ export function HudWindow() {
     setWindows((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const addCustomUrl = () => {
+    const trimmed = customUrl.trim();
+    if (!trimmed) return;
+    const normalized =
+      trimmed.startsWith("http://") || trimmed.startsWith("https://")
+        ? trimmed
+        : `https://${trimmed}`;
+    let host = normalized;
+    try {
+      host = new URL(normalized).hostname.replace(/^www\./, "");
+    } catch {
+      // keep raw
+    }
+    setWindows((prev) => [
+      ...prev,
+      { app: "Link", title: host, url: normalized, process_path: null },
+    ]);
+    setCustomUrl("");
+    setShowUrlInput(false);
+  };
+
   return (
     <div className="h-full w-full p-2">
       <div className="flex h-full w-full flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-950/95 p-4 shadow-2xl backdrop-blur-xl">
@@ -309,7 +334,7 @@ export function HudWindow() {
               windows.map((w, idx) => (
                 <span
                   key={`${w.app}-${idx}`}
-                  className="inline-flex max-w-[240px] items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300"
+                  className="inline-flex max-w-[220px] items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300"
                 >
                   <span className="truncate">
                     <strong className="font-medium text-zinc-100">{w.app}</strong>
@@ -324,6 +349,45 @@ export function HudWindow() {
                   </button>
                 </span>
               ))
+            )}
+            {showUrlInput ? (
+              <div className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/50 bg-zinc-900 px-2 py-0.5">
+                <Link2 className="h-3 w-3 text-emerald-400" />
+                <input
+                  type="text"
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addCustomUrl();
+                    } else if (e.key === "Escape") {
+                      e.stopPropagation();
+                      setShowUrlInput(false);
+                    }
+                  }}
+                  placeholder="https://..."
+                  autoFocus
+                  className="w-36 bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomUrl}
+                  className="text-emerald-400 hover:text-emerald-300"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowUrlInput(true)}
+                title="Прикрепить URL вручную"
+                className="inline-flex items-center gap-1 rounded-lg border border-dashed border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition hover:border-emerald-500/50 hover:text-emerald-300"
+              >
+                <Plus className="h-3 w-3" />
+                <span>URL</span>
+              </button>
             )}
           </div>
 
