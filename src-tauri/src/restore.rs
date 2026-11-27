@@ -12,10 +12,12 @@ pub async fn restore_snapshot_context(app: &AppHandle, snapshot: &Snapshot) -> R
 
     for win in &snapshot.windows {
         let mut opened_url = false;
-        if let Some(url) = &win.url {
-            if url.starts_with("http://") || url.starts_with("https://") {
-                let _ = app.shell().open(url, None);
-                opened_url = true;
+        if let Some(url_str) = &win.url {
+            if let Ok(parsed) = url::Url::parse(url_str) {
+                if parsed.scheme() == "http" || parsed.scheme() == "https" {
+                    let _ = app.shell().open(parsed.as_str(), None);
+                    opened_url = true;
+                }
             }
         }
 
@@ -71,11 +73,16 @@ fn activate_or_launch_app(app_name: &str, process_path: Option<&str>) {
                 return;
             }
         }
-        // Fallback: try activating or starting by app name
-        let safe_name = app_name.replace('"', "");
-        let _ = Command::new("cmd")
-            .args(["/C", "start", "", &safe_name])
-            .spawn();
+        // Fallback: sanitize app_name to prevent cmd.exe metacharacter injection
+        let safe_name: String = app_name
+            .chars()
+            .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '.' | '-' | '_' | '(' | ')'))
+            .collect();
+        if !safe_name.trim().is_empty() {
+            let _ = Command::new("cmd")
+                .args(["/C", "start", "", safe_name.trim()])
+                .spawn();
+        }
     }
 
     #[cfg(target_os = "macos")]

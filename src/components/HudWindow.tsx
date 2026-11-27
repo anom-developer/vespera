@@ -70,12 +70,13 @@ export function HudWindow() {
         mediaRecorderRef.current?.stop();
       });
     }
-    return Promise.resolve({ base64: audioBase64, mime: audioMime });
-  }, [audioBase64, audioMime]);
+    return Promise.resolve({ base64: null, mime: null });
+  }, []);
 
   const startRecording = async () => {
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mimeType = MediaRecorder.isTypeSupported("audio/webm")
         ? "audio/webm"
         : "audio/mp4";
@@ -105,17 +106,24 @@ export function HudWindow() {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
+      const activeStream = stream;
       recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+        activeStream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: mimeType });
         const reader = new FileReader();
         reader.onloadend = () => {
-          const result = reader.result as string;
+          const result = typeof reader.result === "string" ? reader.result : "";
           const base64 = result.split(",")[1] ?? null;
           setAudioBase64(base64);
           setAudioMime(mimeType);
           if (stopResolveRef.current) {
             stopResolveRef.current({ base64, mime: mimeType });
+            stopResolveRef.current = null;
+          }
+        };
+        reader.onerror = () => {
+          if (stopResolveRef.current) {
+            stopResolveRef.current({ base64: null, mime: null });
             stopResolveRef.current = null;
           }
         };
@@ -126,6 +134,7 @@ export function HudWindow() {
       recorder.start();
       setRecording(true);
     } catch {
+      stream?.getTracks().forEach((t) => t.stop());
       setRecording(false);
     }
   };

@@ -28,6 +28,8 @@
 
 ![Vespera Demo](assets/demo.gif)
 
+![Vespera Interactive Preview](assets/demo.svg)
+
 </div>
 
 1. **Заметили расфокус или пора переключаться?** Нажмите `Alt + Space` (`Option + Space` на macOS) — за `< 100 мс` поверх всех окон появится компактный Spotlight HUD.

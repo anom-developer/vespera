@@ -240,15 +240,21 @@ pub fn open_main(app: AppHandle, tab: String) {
 
 pub fn register_global_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), String> {
     let gs = app.global_shortcut();
-    let _ = gs.unregister_all();
 
-    // Normalize user-friendly macOS modifier names to global-hotkey syntax
+    // Normalize user-friendly modifier names to global-hotkey syntax
     let normalized = hotkey
         .trim()
         .replace("Option+", "Alt+")
         .replace("option+", "Alt+")
+        .replace("CmdOrCtrl+", if cfg!(target_os = "macos") { "Super+" } else { "Ctrl+" })
         .replace("Cmd+", "Super+")
         .replace("Command+", "Super+");
+
+    if normalized.is_empty() {
+        return Err("Hotkey cannot be empty".to_string());
+    }
+
+    let _ = gs.unregister_all();
 
     let app_handle = app.clone();
     gs.on_shortcut(normalized.as_str(), move |_app, _shortcut, event| {
