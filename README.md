@@ -7,7 +7,7 @@
 [![Build Tauri App](https://img.shields.io/github/actions/workflow/status/anom-developer/vespera/build.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%20Build)](https://github.com/anom-developer/vespera/actions)
 [![Download Release](https://img.shields.io/github/v/release/anom-developer/vespera?style=for-the-badge&logo=github&logoColor=white&color=10B981&label=Download)](https://github.com/anom-developer/vespera/releases/latest)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS-Tauri%20v2-10B981?style=for-the-badge&logo=tauri&logoColor=white)](#-установка-и-сборка)
-[![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local%20SQLite-18181B?style=for-the-badge&logo=sqlite&logoColor=10B981)](#-приватность-и-архитектура)
+[![Privacy](https://img.shields.io/badge/Storage-Local--First%20SQLite-18181B?style=for-the-badge&logo=sqlite&logoColor=10B981)](#-приватность-и-архитектура)
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B?style=for-the-badge)](LICENSE)
 
 <p>
@@ -27,8 +27,6 @@
 <div align="center">
 
 ![Vespera Demo](assets/demo.gif)
-
-![Vespera Interactive Preview](assets/demo.svg)
 
 </div>
 
@@ -55,7 +53,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3>🧠 AI-компиляция + Fallback</h3>
-      <p>Поддержка <b>Groq</b> (<code>whisper-large-v3-turbo</code> + <code>llama-3.3-70b</code>), <b>OpenAI</b> (<code>whisper-1</code> + <code>gpt-4o-mini</code>) и любых <b>OpenAI-compatible API</b>. Без ключа работает локальный fallback.</p>
+      <p>Поддержка <b>Groq</b> (<code>whisper-large-v3-turbo</code> + <code>llama-3.3-70b-versatile</code>), <b>OpenAI</b> (<code>whisper-1</code> + <code>gpt-4o-mini</code>) и любых <b>OpenAI-compatible API</b>. Без ключа работает локальный fallback.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🗂️ Лента срезов и экспорт</h3>
