@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Activity, AlertTriangle, KeyRound, Layers, Settings, Sparkles, X } from "lucide-react";
 import { api } from "../api";
-import type { MainTab } from "../types";
+import type { AppSettings, MainTab } from "../types";
 import { SnapshotsTab } from "./SnapshotsTab";
 import { RhythmTab } from "./RhythmTab";
 import { SettingsTab } from "./SettingsTab";
@@ -24,9 +24,13 @@ export function MainWindow() {
     const unlistenErr = listen<string>("snapshot-error", (e) => {
       if (e.payload) setErrorBanner(e.payload);
     });
+    const unlistenSettings = listen<AppSettings>("settings-updated", (e) => {
+      if (e.payload) setMissingApiKey(!e.payload.api_key.trim());
+    });
     return () => {
       unlistenTab.then((fn) => fn());
       unlistenErr.then((fn) => fn());
+      unlistenSettings.then((fn) => fn());
     };
   }, []);
 

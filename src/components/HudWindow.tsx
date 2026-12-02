@@ -146,23 +146,26 @@ export function HudWindow() {
       return;
     }
     setSaving(true);
-    let finalBase64 = audioBase64;
-    let finalMime = audioMime;
-    if (recording) {
-      const res = await stopRecording();
-      finalBase64 = res.base64;
-      finalMime = res.mime;
+    try {
+      let finalBase64 = audioBase64;
+      let finalMime = audioMime;
+      if (recording) {
+        const res = await stopRecording();
+        finalBase64 = res.base64;
+        finalMime = res.mime;
+      }
+      await api.saveSnapshot({
+        raw_note: note,
+        audio_base64: finalBase64,
+        audio_mime: finalMime,
+        windows,
+      });
+      setNote("");
+      setAudioBase64(null);
+      setAudioMime(null);
+    } finally {
+      setSaving(false);
     }
-    await api.saveSnapshot({
-      raw_note: note,
-      audio_base64: finalBase64,
-      audio_mime: finalMime,
-      windows,
-    });
-    setNote("");
-    setAudioBase64(null);
-    setAudioMime(null);
-    setSaving(false);
   }, [saving, note, recording, audioBase64, audioMime, windows, stopRecording]);
 
   useEffect(() => {
@@ -244,7 +247,10 @@ export function HudWindow() {
               <span>Vespera — Срез контекста</span>
             </div>
             <button
-              onClick={() => api.hideHud()}
+              onClick={() => {
+                stopRecording();
+                api.hideHud();
+              }}
               className="rounded-md px-1.5 py-0.5 text-[11px] text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300"
             >
               ESC

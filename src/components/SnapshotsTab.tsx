@@ -126,6 +126,17 @@ export function SnapshotsTab() {
     URL.revokeObjectURL(url);
   };
 
+  const exportJson = () => {
+    const payload = JSON.stringify(filteredSnapshots, null, 2);
+    const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `vespera-snapshots-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex items-center justify-between gap-2.5">
@@ -149,6 +160,17 @@ export function SnapshotsTab() {
         >
           <Download className="h-3.5 w-3.5" />
           <span>MD</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={exportJson}
+          disabled={filteredSnapshots.length === 0}
+          title="Экспорт в JSON"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:opacity-40"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>JSON</span>
         </button>
 
         <button

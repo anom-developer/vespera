@@ -207,9 +207,11 @@ pub fn get_settings(db: State<'_, Database>) -> Result<AppSettings, String> {
 pub fn save_settings(
     app: AppHandle,
     db: State<'_, Database>,
+    tracker: State<'_, TrackerState>,
     settings: AppSettings,
 ) -> Result<(), String> {
     db.save_settings(&settings)?;
+    tracker.update_thresholds(settings.switch_threshold, settings.continuous_minutes_threshold);
     register_global_hotkey(&app, &settings.hotkey)?;
 
     let autostart = app.autolaunch();
@@ -218,6 +220,7 @@ pub fn save_settings(
     } else {
         let _ = autostart.disable();
     }
+    let _ = app.emit("settings-updated", &settings);
     Ok(())
 }
 

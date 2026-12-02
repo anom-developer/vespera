@@ -76,17 +76,23 @@ impl TrackerState {
         false
     }
 
+    pub fn update_thresholds(&self, switch_threshold: u32, continuous_minutes_threshold: u32) {
+        let mut status = self.focus_status.lock().unwrap_or_else(|e| e.into_inner());
+        status.threshold_switches = switch_threshold;
+        status.threshold_minutes = continuous_minutes_threshold;
+    }
+
     pub fn get_recent_windows(&self, limit: usize) -> Vec<WindowContext> {
-        let guard = self.recent_windows.lock().unwrap();
+        let guard = self.recent_windows.lock().unwrap_or_else(|e| e.into_inner());
         guard.iter().take(limit).cloned().collect()
     }
 
     pub fn get_focus_status(&self) -> FocusStatus {
-        self.focus_status.lock().unwrap().clone()
+        self.focus_status.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn push_window(&self, ctx: WindowContext) {
-        let mut guard = self.recent_windows.lock().unwrap();
+        let mut guard = self.recent_windows.lock().unwrap_or_else(|e| e.into_inner());
         // Skip Vespera's own windows and OS lock screens so the HUD never captures them
         let lower = ctx.app.to_lowercase();
         if lower.contains("vespera")

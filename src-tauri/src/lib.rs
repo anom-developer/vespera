@@ -32,8 +32,13 @@ pub fn run() {
             let database = Database::init(db_path)?;
             let settings = database.get_settings().unwrap_or_default();
 
+            let tracker_state = TrackerState::new();
+            tracker_state.update_thresholds(
+                settings.switch_threshold,
+                settings.continuous_minutes_threshold,
+            );
             app.manage(database);
-            app.manage(TrackerState::new());
+            app.manage(tracker_state);
 
             setup_tray(app.handle())?;
 
