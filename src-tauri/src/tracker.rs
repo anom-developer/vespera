@@ -76,7 +76,7 @@ impl TrackerState {
         false
     }
 
-    pub fn update_thresholds(&self, switch_threshold: u32, continuous_minutes_threshold: u32) {
+    pub fn update_thresholds(&self, switch_threshold: usize, continuous_minutes_threshold: u64) {
         let mut status = self.focus_status.lock().unwrap_or_else(|e| e.into_inner());
         status.threshold_switches = switch_threshold;
         status.threshold_minutes = continuous_minutes_threshold;
